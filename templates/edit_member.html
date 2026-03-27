@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ member.name }}{% endblock %}
+{% block content %}
+<h1>Edit {{ member.name }}</h1>
+<form method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="name" class="form-label">Name *</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ member.name }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="gender" class="form-label">Gender *</label>
+        <select class="form-select" id="gender" name="gender" required>
+            <option value="Male" {% if member.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if member.gender == 'Female' %}selected{% endif %}>Female</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="date_of_birth" class="form-label">Date of Birth</label>
+        <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{ member.date_of_birth.strftime('%Y-%m-%d') if member.date_of_birth else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="father_id" class="form-label">Father</label>
+        <select class="form-select" id="father_id" name="father_id">
+            <option value="">None</option>
+            {% for m in members %}
+                <option value="{{ m.id }}" {% if member.father_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="mother_id" class="form-label">Mother</label>
+        <select class="form-select" id="mother_id" name="mother_id">
+            <option value="">None</option>
+            {% for m in members %}
+                <option value="{{ m.id }}" {% if member.mother_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="spouse_id" class="form-label">Spouse</label>
+        <select class="form-select" id="spouse_id" name="spouse_id">
+            <option value="">None</option>
+            {% for m in members %}
+                <option value="{{ m.id }}" {% if member.spouse_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="photo" class="form-label">Profile Photo</label>
+        <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+        {% if member.photo %}
+            <div class="mt-2">
+                <img src="{{ url_for('static', filename='uploads/' + member.photo) }}" width="100" alt="Current photo">
+                <p class="text-muted">Current photo. Upload new to replace.</p>
+            </div>
+        {% endif %}
+    </div>
+    <div class="mb-3">
+        <label for="bio" class="form-label">Biography</label>
+        <textarea class="form-control" id="bio" name="bio" rows="4">{{ member.bio or '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Update Member</button>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ member.name }} - Profile{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            {% if member.photo %}
+                <img src="{{ url_for('static', filename='uploads/' + member.photo) }}" class="card-img-top" alt="{{ member.name }}">
+            {% else %}
+                <div class="card-img-top bg-secondary text-white text-center py-5">
+                    <h3>No Photo</h3>
+                </div>
+            {% endif %}
+            <div class="card-body">
+                <h5 class="card-title">{{ member.name }}</h5>
+                <p><strong>Gender:</strong> {{ member.gender }}</p>
+                <p><strong>Date of Birth:</strong> {{ member.date_of_birth.strftime('%Y-%m-%d') if member.date_of_birth else 'Unknown' }}</p>
+                <p><strong>Bio:</strong> {{ member.bio or 'No bio available.' }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h4>Relationships</h4>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item">
+                    <strong>Father:</strong>
+                    {% if parents.father %}
+                        <a href="{{ url_for('profile', member_id=parents.father.id) }}">{{ parents.father.name }}</a>
+                    {% else %}
+                        Unknown
+                    {% endif %}
+                </li>
+                <li class="list-group-item">
+                    <strong>Mother:</strong>
+                    {% if parents.mother %}
+                        <a href="{{ url_for('profile', member_id=parents.mother.id) }}">{{ parents.mother.name }}</a>
+                    {% else %}
+                        Unknown
+                    {% endif %}
+                </li>
+                <li class="list-group-item">
+                    <strong>Spouse:</strong>
+                    {% if spouse %}
+                        <a href="{{ url_for('profile', member_id=spouse.id) }}">{{ spouse.name }}</a>
+                    {% else %}
+                        None
+                    {% endif %}
+                </li>
+                <li class="list-group-item">
+                    <strong>Children:</strong>
+                    {% if children %}
+                        <ul>
+                            {% for child in children %}
+                                <li><a href="{{ url_for('profile', member_id=child.id) }}">{{ child.name }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        None
+                    {% endif %}
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

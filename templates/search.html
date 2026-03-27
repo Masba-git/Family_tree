@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Search Results{% endblock %}
+{% block content %}
+<h1>Search Results</h1>
+{% if query %}
+    <p>Showing results for: <strong>{{ query }}</strong></p>
+{% endif %}
+{% if members %}
+    <div class="row">
+        {% for member in members %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                {% if member.photo %}
+                    <img src="{{ url_for('static', filename='uploads/' + member.photo) }}" class="card-img-top" alt="{{ member.name }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                    <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <span>No Photo</span>
+                    </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ member.name }}</h5>
+                    <p class="card-text"><strong>Gender:</strong> {{ member.gender }}</p>
+                    <p class="card-text"><strong>Born:</strong> {{ member.date_of_birth.strftime('%Y-%m-%d') if member.date_of_birth else 'Unknown' }}</p>
+                    <a href="{{ url_for('profile', member_id=member.id) }}" class="btn btn-outline-primary">View Profile</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">No members found matching your query.</div>
+{% endif %}
+{% endblock %}
