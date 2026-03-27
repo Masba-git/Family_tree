@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="jumbotron bg-light p-5 rounded">
+    <h1 class="display-4">Welcome to the Family Tree</h1>
+    <p class="lead">Explore our family history, view relationships, and learn about your ancestors.</p>
+    <hr class="my-4">
+    <p>Click below to see the full family tree or search for a specific member.</p>
+    <a class="btn btn-primary btn-lg" href="{{ url_for('tree') }}" role="button">View Family Tree</a>
+    <a class="btn btn-secondary btn-lg" href="{{ url_for('search') }}" role="button">Search Members</a>
+</div>
+
+<h3 class="mt-5">Recently Added Members</h3>
+<div class="row">
+    {% if recent_members %}
+        {% for member in recent_members %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                {% if member.photo %}
+                    <img src="{{ url_for('static', filename='uploads/' + member.photo) }}" class="card-img-top" alt="{{ member.name }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                    <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <span>No Photo</span>
+                    </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ member.name }}</h5>
+                    <p class="card-text"><strong>Gender:</strong> {{ member.gender }}</p>
+                    <p class="card-text"><strong>Born:</strong> {{ member.date_of_birth.strftime('%Y-%m-%d') if member.date_of_birth else 'Unknown' }}</p>
+                    <a href="{{ url_for('profile', member_id=member.id) }}" class="btn btn-outline-primary">View Profile</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                No family members added yet. 
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('add_member') }}">Click here to add your first family member</a>
+                {% else %}
+                    <a href="{{ url_for('admin_login') }}">Login as admin</a> to add family members.
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

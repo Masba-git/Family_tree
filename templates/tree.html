@@ -1,21 +1,204 @@
 {% extends "base.html" %}
 {% block title %}Family Tree{% endblock %}
 {% block head %}
-    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         #mynetwork {
             width: 100%;
             height: 600px;
-            border: 1px solid lightgray;
+            border: 1px solid #ddd;
             background-color: #f9f9f9;
+            border-radius: 5px;
+            position: relative;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #666;
+        }
+        .error {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #dc3545;
+            background-color: #f8d7da;
+            border-radius: 5px;
+            margin: 20px;
+        }
+        .info {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #0c5460;
+            background-color: #d1ecf1;
+            border-radius: 5px;
+            margin: 20px;
         }
     </style>
 {% endblock %}
 {% block content %}
 <h1>Family Tree</h1>
-<p>Interactive family tree showing relationships. Drag to pan, scroll to zoom.</p>
+<p>Interactive family tree showing relationships. Drag to pan, scroll to zoom. Click on any person to view their profile.</p>
 <div id="mynetwork"></div>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/tree.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.2/dist/vis-network.min.js"></script>
+<script>
+    // Wait for DOM to load
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.getElementById('mynetwork');
+        
+        // Show loading message
+        container.innerHTML = '<div class="loading">Loading family tree data...</div>';
+        
+        // Fetch family tree data
+        fetch('/api/tree')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Data received:', data);
+                
+                // Check if we have data
+                if (!data.nodes || data.nodes.length === 0) {
+                    container.innerHTML = '<div class="info">No family members found. <a href="/admin/login">Login as admin</a> to add members.</div>';
+                    return;
+                }
+                
+                // Clear container
+                container.innerHTML = '';
+                
+                // Prepare data for vis.js
+                const nodes = [];
+                const edges = [];
+                
+                // Process nodes
+                data.nodes.forEach(node => {
+                    const newNode = {
+                        id: node.id,
+                        label: node.label,
+                        title: node.title || node.label,
+                        shape: node.shape || 'dot',
+                        size: 35,
+                        font: { size: 14, color: '#000000' },
+                        borderWidth: 2,
+                        borderWidthSelected: 4,
+                        color: node.color || (node.label.includes('Male') ? '#87CEEB' : '#FFB6C1')
+                    };
+                    
+                    // Add image if available
+                    if (node.image) {
+                        newNode.shape = 'image';
+                        newNode.image = node.image;
+                        newNode.size = 40;
+                    }
+                    
+                    nodes.push(newNode);
+                });
+                
+                // Process edges
+                data.edges.forEach(edge => {
+                    edges.push({
+                        from: edge.from,
+                        to: edge.to,
+                        label: edge.label || '',
+                        arrows: edge.label === 'married' ? '' : 'to',
+                        dashes: edge.dashes || false,
+                        width: 2,
+                        color: { color: '#848484' }
+                    });
+                });
+                
+                console.log('Processed nodes:', nodes.length);
+                console.log('Processed edges:', edges.length);
+                
+                // Create network
+                const networkData = {
+                    nodes: new vis.DataSet(nodes),
+                    edges: new vis.DataSet(edges)
+                };
+                
+                const options = {
+                    nodes: {
+                        shape: 'dot',
+                        size: 30,
+                        font: {
+                            size: 14,
+                            face: 'Arial'
+                        },
+                        borderWidth: 2,
+                        shadow: true
+                    },
+                    edges: {
+                        smooth: {
+                            type: 'cubicBezier',
+                            forceDirection: 'vertical',
+                            roundness: 0.5
+                        },
+                        font: {
+                            size: 12,
+                            align: 'middle'
+                        },
+                        arrows: {
+                            to: {
+                                enabled: true,
+                                scaleFactor: 0.8
+                            }
+                        }
+                    },
+                    physics: {
+                        enabled: true,
+                        solver: 'forceAtlas2Based',
+                        stabilization: {
+                            iterations: 100,
+                            updateInterval: 25
+                        }
+                    },
+                    interaction: {
+                        hover: true,
+                        tooltipDelay: 200,
+                        zoomView: true,
+                        dragView: true,
+                        navigationButtons: true,
+                        keyboard: true
+                    },
+                    layout: {
+                        improvedLayout: true
+                    }
+                };
+                
+                try {
+                    // Initialize network
+                    const network = new vis.Network(container, networkData, options);
+                    
+                    // Add click event
+                    network.on('click', function(params) {
+                        if (params.nodes.length > 0) {
+                            const nodeId = params.nodes[0];
+                            window.location.href = `/member/${nodeId}`;
+                        }
+                    });
+                    
+                    // Fit network to view
+                    setTimeout(() => {
+                        network.fit({ animation: true, duration: 500 });
+                    }, 500);
+                    
+                    console.log('Network created successfully');
+                    
+                } catch (err) {
+                    console.error('Network creation error:', err);
+                    container.innerHTML = `<div class="error">Error creating visualization: ${err.message}</div>`;
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                container.innerHTML = `<div class="error">Error loading family tree: ${error.message}<br>Please check the console for details.</div>`;
+            });
+    });
+</script>
 {% endblock %}

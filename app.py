@@ -66,34 +66,56 @@ def tree():
 def api_tree():
     """Return nodes and edges for vis.js network graph."""
     members = FamilyMember.query.all()
+    
+    if not members:
+        return jsonify({'nodes': [], 'edges': []})
+    
     nodes = []
     edges = []
-
+    
     for m in members:
-        # Node
+        # Create node
         node = {
             'id': m.id,
             'label': m.name,
-            'title': f"{m.name}<br>Born: {m.date_of_birth if m.date_of_birth else 'Unknown'}<br>Gender: {m.gender}",
-            'shape': 'circularImage',
-            'image': url_for('static', filename=f'uploads/{m.photo}') if m.photo else None
+            'title': f"<strong>{m.name}</strong><br>Born: {m.date_of_birth if m.date_of_birth else 'Unknown'}<br>Gender: {m.gender}"
         }
-        # Fallback if no image
-        if not node['image']:
-            node['shape'] = 'dot'
-            node['color'] = '#97c2fc' if m.gender == 'Male' else '#f7b9da'
+        
+        # Add photo if exists
+        if m.photo and os.path.exists(os.path.join(app.config['UPLOADED_PHOTOS_DEST'], m.photo)):
+            node['image'] = url_for('static', filename=f'uploads/{m.photo}', _external=True)
+            node['shape'] = 'image'
+        else:
+            # Set color based on gender
+            node['color'] = '#4a90e2' if m.gender == 'Male' else '#e24a6e'
+        
         nodes.append(node)
-
-        # Parent-child edges
+        
+        # Add father relationship
         if m.father_id:
-            edges.append({'from': m.father_id, 'to': m.id, 'label': 'father'})
+            edges.append({
+                'from': m.father_id,
+                'to': m.id,
+                'label': 'Father'
+            })
+        
+        # Add mother relationship
         if m.mother_id:
-            edges.append({'from': m.mother_id, 'to': m.id, 'label': 'mother'})
-
-        # Spouse edges (only one direction, but we can show both)
-        if m.spouse_id and m.id < m.spouse_id:  # Avoid duplicate edges
-            edges.append({'from': m.id, 'to': m.spouse_id, 'label': 'married', 'dashes': True})
-
+            edges.append({
+                'from': m.mother_id,
+                'to': m.id,
+                'label': 'Mother'
+            })
+        
+        # Add spouse relationship
+        if m.spouse_id and m.id < m.spouse_id:  # Add only once to avoid duplicates
+            edges.append({
+                'from': m.id,
+                'to': m.spouse_id,
+                'label': 'Married',
+                'dashes': True
+            })
+    
     return jsonify({'nodes': nodes, 'edges': edges})
 
 @app.route('/member/<int:member_id>')
